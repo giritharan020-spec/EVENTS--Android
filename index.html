@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111827">
+<title>EVENTS</title>
+<style>
+:root{--bg:#f4f6fb;--ink:#172033;--muted:#667085;--accent:#635bff;--line:#e4e7ec}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:#111827;color:#fff;padding:18px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{font-weight:800;font-size:23px;letter-spacing:1px}.brand span{color:#a5b4fc}
+header small{color:#cbd5e1}.wrap{max-width:1100px;margin:24px auto;padding:0 16px}
+.hero{margin-bottom:18px}.hero h1{margin:0 0 6px;font-size:25px}.hero p{margin:0;color:var(--muted)}
+.grid{display:grid;grid-template-columns: minmax(0,1.25fr) minmax(280px,.75fr);gap:18px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 5px 20px #1018280a}
+h2{font-size:17px;margin:0 0 14px}.drop{border:2px dashed #c7c9f8;border-radius:13px;padding:24px 14px;text-align:center;background:#fafaff}
+.drop strong{display:block;margin-bottom:6px}.drop p{font-size:13px;color:var(--muted);margin:0 0 13px}
+button,.filebtn{border:0;border-radius:10px;background:var(--accent);color:white;padding:11px 15px;font-weight:700;cursor:pointer}
+button.secondary{background:#eef0ff;color:#3830a8}button.dark{background:#111827}button:disabled{opacity:.45;cursor:not-allowed}
+input[type=file]{display:none}.preview{margin-top:14px;background:#f1f3f8;border-radius:12px;min-height:240px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+canvas{max-width:100%;max-height:480px;display:block}.empty{color:#98a2b3;font-size:14px;padding:30px;text-align:center}
+.controls{display:grid;gap:13px}.field label{display:flex;justify-content:space-between;font-size:13px;font-weight:700;margin-bottom:7px}
+select,input[type=range]{width:100%}select{padding:10px;border:1px solid var(--line);border-radius:9px;background:white}
+input[type=range]{accent-color:var(--accent)}.row{display:flex;gap:9px;flex-wrap:wrap}.row button{flex:1}
+.note{font-size:12px;line-height:1.5;color:var(--muted);margin-top:13px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:24px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.wrap{margin:18px auto}header{padding:15px}.hero h1{font-size:22px}}
+</style>
+</head>
+<body>
+<header><div class="brand">EVENTS</div><small>Photo Editing & Printing</small></header>
+<main class="wrap">
+<section class="hero"><h1>Your photo, print-ready.</h1><p>Upload a photo, adjust it, choose a print size and download.</p></section>
+<div class="grid">
+<section class="panel">
+<h2>1. Upload your photo</h2>
+<div class="drop">
+<strong>Choose a photo from your device</strong>
+<p>JPG, PNG or WEBP · Your photo stays in this browser</p>
+<label class="filebtn" for="file">Choose Photo</label>
+<input id="file" type="file" accept="image/*">
+</div>
+<div class="preview" id="preview"><div class="empty">Your photo preview will appear here</div></div>
+<div class="row" style="margin-top:12px">
+<button class="secondary" id="rotate" disabled>Rotate 90°</button>
+<button class="secondary" id="reset" disabled>Reset edits</button>
+</div>
+</section>
+<aside class="panel">
+<h2>2. Edit & print settings</h2>
+<div class="controls">
+<div class="field"><label for="size">Print layout</label>
+<select id="size">
+<option value="4x6">4 × 6 inch photo</option>
+<option value="5x7">5 × 7 inch photo</option>
+<option value="a4">A4 sheet</option>
+<option value="passport">Passport photo (35 × 45 mm)</option>
+</select></div>
+<div class="field"><label for="brightness">Brightness <span id="bv">100%</span></label><input id="brightness" type="range" min="50" max="150" value="100"></div>
+<div class="field"><label for="contrast">Contrast <span id="cv">100%</span></label><input id="contrast" type="range" min="50" max="150" value="100"></div>
+<div class="field"><label for="copies">Copies on sheet <span id="copiesv">4</span></label><input id="copies" type="range" min="1" max="12" value="4"></div>
+<div class="row"><button id="download" disabled>Download JPG</button><button class="dark" id="print" disabled>Print</button></div>
+</div>
+<p class="note">Print tip: In the print window, choose “Actual size” or 100% scale and disable browser headers/footers if available. Colour and final dimensions can vary by printer.</p>
+</aside>
+</div>
+</main>
+<footer>PRINT PIX · Simple photo preparation tool</footer>
+<script>
+const file=document.getElementById('file'), canvas=document.createElement('canvas'), preview=document.getElementById('preview');
+const ctx=canvas.getContext('2d'); let img=null, rotation=0;
+const $=id=>document.getElementById(id);
+function draw(){
+ if(!img)return;
+ const mode=$('size').value;
+ let w=600,h=400;
+ if(mode==='5x7'){w=500;h=700}
+ if(mode==='a4'){w=794;h=1123}
+ if(mode==='passport'){w=413;h=531}
+ canvas.width=w;canvas.height=h;
+ ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);
+ const copies=mode==='a4'?Number($('copies').value):1;
+ const bw=mode==='a4'?Math.floor(w/3)-18:w, bh=mode==='a4'?Math.floor(h/4)-18:h;
+ const count=mode==='a4'?copies:1;
+ for(let i=0;i<count;i++){
+   let x=mode==='a4'?9+(i%3)*(bw+9):0;
+   let y=mode==='a4'?9+Math.floor(i/3)*(bh+9):0;
+   ctx.save();ctx.beginPath();ctx.rect(x,y,bw,bh);ctx.clip();
+   ctx.filter=`brightness(${$('brightness').value}%) contrast(${$('contrast').value}%)`;
+   const sw=rotation%180===0?img.width:img.height, sh=rotation%180===0?img.height:img.width;
+   const scale=Math.max(bw/sw,bh/sh), dw=sw*scale, dh=sh*scale;
+   ctx.translate(x+bw/2,y+bh/2);ctx.rotate(rotation*Math.PI/180);
+   ctx.drawImage(img,-dw/2,-dh/2,dw,dh);ctx.restore();
+ }
+ preview.innerHTML='';preview.appendChild(canvas);
+ $('download').disabled=false;$('print').disabled=false;$('rotate').disabled=false;$('reset').disabled=false;
+}
+file.addEventListener('change',e=>{
+ const f=e.target.files[0];if(!f)return;
+ if(!f.type.startsWith('image/')){alert('Please choose an image file.');return}
+ const url=URL.createObjectURL(f);const image=new Image();
+ image.onload=()=>{img=image;rotation=0;$('brightness').value=100;$('contrast').value=100;draw();URL.revokeObjectURL(url)};
+ image.onerror=()=>alert('Could not open this image. Please try another file.');
+ image.src=url;
+});
+['size','brightness','contrast','copies'].forEach(id=>$(id).addEventListener('input',()=>{
+ $('bv').textContent=$('brightness').value+'%';$('cv').textContent=$('contrast').value+'%';$('copiesv').textContent=$('copies').value;draw();
+}));
+$('rotate').onclick=()=>{rotation=(rotation+90)%360;draw()};
+$('reset').onclick=()=>{rotation=0;$('brightness').value=100;$('contrast').value=100;$('bv').textContent='100%';$('cv').textContent='100%';draw()};
+$('download').onclick=()=>{if(!img)return;const a=document.createElement('a');a.download='print-pix-photo.jpg';a.href=canvas.toDataURL('image/jpeg',.95);a.click()};
+$('print').onclick=()=>{if(!img)return;const data=canvas.toDataURL('image/png');const win=window.open('','_blank');if(!win){alert('Please allow pop-ups to print.');return}win.document.write(`<html><head><title>EVENTS</title><style>@page{margin:0}body{margin:0}img{width:100%;height:auto;display:block}</style></head><body><img src="${data}" onload="window.print()"></body></html>`);win.document.close()};
+</script>
+</body></html>
